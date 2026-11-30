@@ -11,6 +11,7 @@ from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 from sklearn.exceptions import ConvergenceWarning
+from modules.dataset_paths import raw_postings_path
 
 EXPERIENCE = re.compile(r'\b(\d{1,2})\s*(?:\+|(?:-|–|to)\s*\d{1,2})?\s*(?:years?|yrs?)(?:\s+of)?\s*(?:[\w-]+\s+){0,3}experience\b', re.I)
 
@@ -34,7 +35,9 @@ def metrics(y,p):
 
 def main():
     start=time.monotonic()
-    df=pd.read_csv('archive/postings.csv',usecols=['job_id','title','description','company_name','formatted_experience_level'],low_memory=False).dropna(subset=['formatted_experience_level','title']).drop_duplicates('job_id').fillna('')
+    source=raw_postings_path()
+    if source is None: raise SystemExit('Local dataset not found in dataset/ or archive/.')
+    df=pd.read_csv(source,usecols=['job_id','title','description','company_name','formatted_experience_level'],low_memory=False).dropna(subset=['formatted_experience_level','title']).drop_duplicates('job_id').fillna('')
     y=df.formatted_experience_level.str.strip().reset_index(drop=True)
     prefix=df.description.str.slice(0,2500)
     groups=pd.util.hash_pandas_object(prefix.where(prefix.ne(''),df.title.str.strip()),index=False)

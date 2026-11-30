@@ -9,7 +9,7 @@ class StreamlitClassifierTests(unittest.TestCase):
         from streamlit.testing.v1 import AppTest
         app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'), default_timeout=30).run()
         self.assertFalse(app.exception)
-        app.sidebar.radio[0].set_value('Experience Classifier (SVM)').run()
+        next(b for b in app.button if b.key == 'nav_Experience Classifier (SVM)').click().run()
         self.assertFalse(app.exception)
         app.text_input[0].set_value('Software Engineer Intern')
         app.text_area[0].set_value('Summer internship for students')

@@ -6,10 +6,11 @@ from sklearn.metrics import silhouette_score, davies_bouldin_score
 
 from modules.preprocessing import clean_data
 from modules.kmeans import run_kmeans
+from modules.data_loader import ensure_default_dataset
 
 
 # 1. Load and clean the dataset
-df = pd.read_csv("data/job_postings.csv")
+df = pd.read_csv(ensure_default_dataset())
 df = clean_data(df, remove_duplicates=True)
 
 salaries = pd.to_numeric(df["salary"], errors="coerce")

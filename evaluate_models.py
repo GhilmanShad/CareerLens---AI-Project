@@ -12,10 +12,11 @@ from sklearn.metrics import (
 from modules.preprocessing import clean_data
 from modules.enhanced_features import extract_enhanced_features
 from modules.decision_tree import build_tree, predict
+from modules.data_loader import ensure_default_dataset
 
 
 # 1. Load and preprocess the dataset
-df = pd.read_csv("data/job_postings.csv")
+df = pd.read_csv(ensure_default_dataset())
 df = clean_data(df, remove_duplicates=True)
 
 df = df.dropna(subset=["salary", "job_level"]).copy()

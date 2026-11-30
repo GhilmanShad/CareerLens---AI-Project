@@ -8,6 +8,7 @@ from sklearn.svm import LinearSVC
 from sklearn.exceptions import ConvergenceWarning
 from optimize_experience_v3 import prepare,metrics
 from targeted_features import fit_extra,transform_extra
+from modules.dataset_paths import raw_postings_path
 
 def frame(rows):return pd.DataFrame([prepare(*r) for r in rows])
 def evaluate(scores,classes,y,offset=None):
@@ -28,7 +29,8 @@ def tune(scores,classes,y,ix):
     return b
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--original',required=True);p.add_argument('--v3',required=True);p.add_argument('--augmented',required=True);p.add_argument('--output',default='results');a=p.parse_args();out=Path(a.output);out.mkdir(exist_ok=True)
+    p=argparse.ArgumentParser();p.add_argument('--original',default=str(raw_postings_path() or ''));p.add_argument('--v3',required=True);p.add_argument('--augmented',required=True);p.add_argument('--output',default='results');a=p.parse_args();out=Path(a.output);out.mkdir(exist_ok=True)
+    if not a.original: p.error('Local postings CSV not found; pass --original.')
     df=pd.read_csv(a.original,usecols=['job_id','title','description','company_name','formatted_experience_level'],low_memory=False).dropna(subset=['formatted_experience_level','title']).drop_duplicates('job_id').fillna(''); y=df.formatted_experience_level.str.strip().reset_index(drop=True); prefix=df.description.str.slice(0,2500);groups=pd.util.hash_pandas_object(prefix.where(prefix.ne(''),df.title.str.strip()),index=False)
     train,test=next(GroupShuffleSplit(n_splits=1,test_size=.2,random_state=42).split(df,y,groups)); tr,va=next(GroupShuffleSplit(n_splits=1,test_size=.2,random_state=43).split(df.iloc[train],y.iloc[train],groups.iloc[train]));ti,vi=train[tr],train[va];assert (len(ti),len(vi),len(test))==(60295,15173,18972)
     tuning,check=next(GroupShuffleSplit(n_splits=1,test_size=.5,random_state=74).split(df.iloc[vi],y.iloc[vi],groups.iloc[vi]));yt=y.iloc[ti].to_numpy();yv=y.iloc[vi].to_numpy();cols=['title','description','company_name'];trainrows=list(df.iloc[ti][cols].itertuples(index=False,name=None));valrows=list(df.iloc[vi][cols].itertuples(index=False,name=None));del df,y,prefix,groups;gc.collect()

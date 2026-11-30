@@ -18,6 +18,7 @@ from sklearn.svm import LinearSVC
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import classification_report
 from optimize_experience_v3 import prepare, metrics
+from modules.dataset_paths import raw_postings_path
 
 LABELS = {s.casefold(): s for s in ['Associate', 'Director', 'Entry level', 'Executive', 'Internship', 'Mid-Senior level']}
 
@@ -76,7 +77,7 @@ def build_features():
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('supplement',type=Path)
-    p.add_argument('--original',type=Path,default=Path('archive/postings.csv'))
+    p.add_argument('--original',type=Path,default=Path(raw_postings_path() or 'archive/postings.csv'))
     p.add_argument('--output',type=Path,default=Path('supplement_results'))
     args=p.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
