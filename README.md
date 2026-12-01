@@ -44,6 +44,7 @@ through a centralized, interactive platform.
 - Combines word and character TF-IDF, experience cues and company/title patterns.
 - Trained on 60,295 original and 15,000 supplementary records (sample weight 0.10).
 - Open **Experience Classifier (SVM)** and submit the job information; the trained model is loaded locally and cached.
+- Open **Model Evaluation** to view the saved V6 validation and held-out retest metrics, class-wise results and confusion matrix without loading a dataset.
 
 #### Decision Tree Classification
 
@@ -509,9 +510,9 @@ CareerLens/
 │   ├── job_fetcher.py
 │   ├── kmeans.py
 │   ├── knn.py
-│   ├── live_api.py
 │   ├── live_preprocessing.py
 │   ├── live_storage.py
+│   ├── model_evaluation.py
 │   ├── outlier_detection.py
 │   ├── preprocessing.py
 │   └── resume_tools.py
