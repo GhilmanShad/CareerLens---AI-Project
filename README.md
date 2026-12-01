@@ -347,12 +347,12 @@ because of their large size.
 
    https://www.kaggle.com/datasets/arshkon/linkedin-job-postings
 
-2. Extract the downloaded dataset into the project's archive directory.
+2. Extract the downloaded dataset into the project's dataset directory.
 
 The expected structure is:
 
 ```text
-archive/
+dataset/
 ├── postings.csv
 ├── companies/
 │   ├── companies.csv
@@ -514,7 +514,8 @@ CareerLens/
 │   ├── outlier_detection.py
 │   ├── preprocessing.py
 │   └── resume_tools.py
-├── archive/                         # Local original dataset
+├── archive/                         # Optional legacy dataset folder
+├── dataset/                         # Local original dataset (Kaggle layout)
 ├── data/                            # Local processed data
 │   ├── job_postings.csv
 │   └── live_jobs.db
@@ -650,7 +651,7 @@ Use only the trusted bundled model. Tested model runtime: Python 3.13.5, scikit-
 To reproduce the frozen retest (not retrain):
 
 ```bash
-python final_test.py --original archive/postings.csv --model models/experience_svm_v6.joblib --output reports/v6_test.json
+python final_test.py --original dataset/postings.csv --model models/experience_svm_v6.joblib --output reports/v6_test.json
 ```
 
 Training scripts (`cache_features.py`, `fit_cached.py`, `run_v4.py`, `optimize_experience_v3.py`, `compare_supplement.py`) document the experimental pipeline; exact V6 retraining requires the original postings, supplementary sample ZIP, and V4/V5 checkpoints from the prior optimization packages. See `reports/v6_validation.json` and `reports/v6_test.json` for full results and the confusion matrix. No raw data is included in the update.

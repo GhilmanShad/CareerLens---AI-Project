@@ -10,9 +10,11 @@ from run_v4 import frame,evaluate
 from targeted_features import transform_extra
 from compare_supplement import hashes,normalize
 from company_patterns import fit_patterns,pattern_scores
+from modules.dataset_paths import raw_postings_path
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--original',required=True);p.add_argument('--supplement',required=True);p.add_argument('--v4',required=True);p.add_argument('--output',default='results');p.add_argument('--patterns-only',action='store_true');a=p.parse_args();out=Path(a.output);out.mkdir(exist_ok=True)
+    p=argparse.ArgumentParser();p.add_argument('--original',default=str(raw_postings_path() or ''));p.add_argument('--supplement',required=True);p.add_argument('--v4',required=True);p.add_argument('--output',default='results');p.add_argument('--patterns-only',action='store_true');a=p.parse_args();out=Path(a.output);out.mkdir(exist_ok=True)
+    if not a.original: p.error('Local postings CSV not found; pass --original.')
     raw=pd.read_csv(a.original,usecols=['job_id','title','description','company_name','formatted_experience_level'],low_memory=False)
     if not a.patterns_only:
         with ZipFile(a.supplement) as z:

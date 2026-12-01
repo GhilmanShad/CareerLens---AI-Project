@@ -1,6 +1,34 @@
 import pandas as pd
 import os
 
+from modules.dataset_paths import PROCESSED_DATASET, is_stale, raw_postings_path
+
+
+def ensure_default_dataset(force=False):
+    """Return the processed CSV used by the app, rebuilding it when needed.
+
+    The raw Kaggle files are read from ``dataset/`` (or ``archive/`` as a
+    fallback) and written to ``data/job_postings.csv``.
+    """
+    if not force and os.path.exists(PROCESSED_DATASET) and not is_stale():
+        return PROCESSED_DATASET
+
+    raw = raw_postings_path()
+    if raw is None:
+        raise FileNotFoundError(
+            "Local dataset nahi mili. 'dataset/postings.csv' "
+            "(ya archive/postings.csv) rakhein."
+        )
+
+    from prepare_data import prepare_dataset as build_local_dataset
+
+    built = build_local_dataset()
+    if not built:
+        raise FileNotFoundError(
+            f"'{raw}' se data prepare nahi ho saka. File aur columns check karein."
+        )
+    return built
+
 
 def prepare_dataset(df):
     """Make common CSV column names compatible with the existing dashboard."""
@@ -41,9 +69,19 @@ def prepare_dataset(df):
     return df
 
 
-def load_and_inspect_data(filepath="data/job_postings.csv", nrows=None, usecols=None, verbose=False):
+def load_and_inspect_data(filepath=None, nrows=None, usecols=None, verbose=False):
+    if filepath is None:
+        try:
+            filepath = ensure_default_dataset()
+        except FileNotFoundError as exc:
+            return f"Error: {exc}"
+
+    filepath = str(filepath)
     if not os.path.exists(filepath):
-        return "Error: Dataset file nahi mili. Please check the path."
+        return (
+            "Error: Dataset file nahi mili. Please check the path, "
+            "or place the Kaggle files in the dataset folder."
+        )
 
     read_kwargs = {"low_memory": True}
     if nrows is not None:

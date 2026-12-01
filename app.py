@@ -4,6 +4,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import networkx as nx
 import os
+import html
+from pathlib import Path
 
 # Modules Imports
 from modules.data_loader import load_and_inspect_data, prepare_dataset
@@ -93,335 +95,333 @@ def get_experience_model():
     return load_model()
 
 
-# --- CUSTOM CSS FOR UI (FORCE LIGHT MODE) ---
-st.markdown("""
-<style>
-    /* Global Background & Fonts */
-    .stApp {
-        background-color: #f8f9fa;
-    }
-    html, body, [class*="css"] {
-        color: #111827 !important;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    }
-    h1, h2, h3, h4, h5, h6 {
-        color: #111827 !important;
-    }
-    
-    /* Sidebar Styling */
-    [data-testid="stSidebar"] {
-        background-color: #002b22; /* Dark Green */
-    }
-    [data-testid="stSidebar"] * {
-        color: #ffffff !important;
-    }
-    [data-testid="stSidebar"] h1,
-    [data-testid="stSidebar"] h1 * {
-        color: #00e6b8 !important;
-        -webkit-text-fill-color: #00e6b8 !important;
-        font-size: 38px !important;
-        font-weight: 800 !important;
-        letter-spacing: -0.5px !important;
-        line-height: 1.15 !important;
-        margin-bottom: 4px !important;
-    }
-    .sidebar-brand-box {
-        margin-top: -28px;
-        padding-bottom: 14px;
-        margin-bottom: 14px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.18);
-    }
-    .sidebar-brand-title {
-        font-size: 38px !important;
-        font-weight: 800 !important;
-        color: #00e6b8 !important;
-        -webkit-text-fill-color: #00e6b8 !important;
-        letter-spacing: -0.6px;
-        line-height: 1.1;
-        margin: 0 0 6px 0;
-    }
-    .sidebar-brand-subtitle {
-        color: #d1fae5 !important;
-        -webkit-text-fill-color: #d1fae5 !important;
-        font-size: 14px !important;
-        font-weight: 500 !important;
-        margin: 0;
-        opacity: 0.9;
-    }
-    
-    /* White Cards */
-    .custom-card {
-        background-color: white;
-        padding: 20px;
-        border-radius: 12px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        border: 1px solid #e5e7eb;
-        margin-bottom: 15px;
-    }
-    .custom-card h4 {
-        margin: 0;
-        font-size: 14px;
-        color: #4b5563 !important;
-        font-weight: 600;
-    }
-    .custom-card h2 {
-        margin: 5px 0 0 0;
-        font-size: 28px;
-        color: #00796b !important;
-        font-weight: 700;
-    }
-    
-    /* Chart/Table Boxes */
-    .chart-box {
-        background-color: white;
-        padding: 20px;
-        border-radius: 12px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        border: 1px solid #e5e7eb;
-        margin-bottom: 20px;
-    }
-    .chart-box h4 {
-        color: #374151 !important;
-        font-weight: 600;
-        margin-bottom: 15px;
-    }
-    
-    /* Improve widget label and helper-text contrast */
-    [data-testid="stWidgetLabel"] p,
-    [data-testid="stCheckbox"] label p,
-    [data-testid="stCaptionContainer"] p {
-        color: #374151 !important;
-        opacity: 1 !important;
-    }
+# --- PROFESSIONAL THEME (prototype: dark emerald sidebar + light workspace) ---
+_THEME_PATH = Path(__file__).resolve().parent / "assets" / "theme.css"
+st.markdown(
+    f"<style>{_THEME_PATH.read_text(encoding='utf-8')}</style>",
+    unsafe_allow_html=True,
+)
 
-    [data-testid="stWidgetLabel"] {
-        color: #374151 !important;
-        opacity: 1 !important;
-    }
+# Palette shared by every Matplotlib figure so charts match the UI.
+EMERALD = "#10B981"
+EMERALD_DARK = "#047857"
+DEEP_GREEN = "#04261E"
+AMBER = "#F59E0B"
+ROSE = "#F43F5E"
+SLATE = "#64748B"
+GRID = "#E2E8F0"
 
-    /* FIX STREAMLIT WIDGETS (INPUTS, DROPDOWNS, BUTTONS) */
-    div[data-baseweb="input"] > div,
-    div[data-baseweb="select"] > div,
-    [data-testid="stTextInputRootElement"],
-    [data-testid="stNumberInputContainer"],
-    .react-aria-ComboBox [role="group"] {
-        background-color: #ffffff !important;
-        color: #111827 !important;
-        border: 1px solid #d1d5db !important;
-        border-radius: 6px !important;
-    }
+plt.rcParams.update({
+    "font.family": ["Inter", "Segoe UI", "Arial", "sans-serif"],
+    "axes.edgecolor": GRID,
+    "axes.labelcolor": SLATE,
+    "xtick.color": SLATE,
+    "ytick.color": SLATE,
+    "text.color": "#0F172A",
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+})
 
-    [data-testid="stTextInputRootElement"] input,
-    [data-testid="stNumberInputContainer"] input,
-    .react-aria-ComboBox input,
-    div[data-baseweb="input"] input,
-    div[data-baseweb="select"] input {
-        background-color: transparent !important;
-        color: #111827 !important;
-        -webkit-text-fill-color: #111827 !important;
-        caret-color: #111827 !important;
-        opacity: 1 !important;
-    }
+PAGE_META = {
+    "Market Overview": (
+        "Market Overview",
+        "Dataset summary, skill demand, and top job titles.",
+    ),
+    "Salary & Outliers": (
+        "Salary & Outliers",
+        "Compare Z-score and IQR outlier detection side by side.",
+    ),
+    "KNN Recommendations": (
+        "KNN Recommendations",
+        "Find job postings whose salaries sit closest to your target.",
+    ),
+    "K-Means Clustering": (
+        "K-Means Clustering",
+        "Group postings by salary similarity and inspect cluster centroids.",
+    ),
+    "Decision Tree": (
+        "Decision Tree",
+        "Predict seniority with the project's custom, from-scratch decision tree.",
+    ),
+    "Experience Classifier (SVM)": (
+        "Experience Classifier",
+        "Selected V6 linear SVM using TF-IDF, experience cues, and company patterns.",
+    ),
+    "Career Path Finder": (
+        "Career Path Finder",
+        "Compare BFS, DFS, and A* on the same start and goal.",
+    ),
+    "Live Job Feed": (
+        "Live Job Feed",
+        "Arbeitnow postings, TF-IDF recommendations, and skill-gap analysis.",
+    ),
+    "Career Tools": (
+        "Career Tools",
+        "Low-memory career intelligence reusing SQLite live jobs and loaded historical data.",
+    ),
+    "Application Tracker": (
+        "Application Tracker",
+        "Track saved applications from first save through offer or rejection.",
+    ),
+}
 
-    [data-testid="stTextInputRootElement"] input::placeholder,
-    [data-testid="stNumberInputContainer"] input::placeholder,
-    .react-aria-ComboBox input::placeholder {
-        color: #6b7280 !important;
-        -webkit-text-fill-color: #6b7280 !important;
-        opacity: 1 !important;
-    }
+NAV_GROUPS = [
+    ("Analytics & Market", [
+        ("Market Overview", "Market Overview", ":material/dashboard:"),
+        ("Salary & Outliers", "Salary & Outliers", ":material/payments:"),
+        ("Live Job Feed", "Live Job Feed", ":material/sensors:"),
+    ]),
+    ("ML Models", [
+        ("KNN Recommendations", "KNN Recommendations", ":material/auto_awesome:"),
+        ("K-Means Clustering", "K-Means Clustering", ":material/scatter_plot:"),
+        ("Decision Tree", "Decision Tree", ":material/account_tree:"),
+        ("Experience Classifier", "Experience Classifier (SVM)", ":material/memory:"),
+    ]),
+    ("Workspace", [
+        ("Career Path Finder", "Career Path Finder", ":material/explore:"),
+        ("Career Tools", "Career Tools", ":material/build:"),
+        ("Application Tracker", "Application Tracker", ":material/view_kanban:"),
+    ]),
+]
 
-    /* Dropdown arrow */
-    .react-aria-ComboBox button {
-        color: #374151 !important;
-    }
-    .react-aria-ComboBox button svg {
-        color: #374151 !important;
-        fill: #374151 !important;
-    }
+_ICON_PATHS = {
+    "work": (
+        '<rect x="2" y="7" width="20" height="14" rx="2"></rect>'
+        '<path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>'
+    ),
+    "briefcase": (
+        '<rect x="2" y="7" width="20" height="14" rx="2"></rect>'
+        '<path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>'
+    ),
+    "trending_up": (
+        '<path d="m22 7-8.5 8.5-5-5L2 17"></path>'
+        '<path d="M16 7h6v6"></path>'
+    ),
+    "payments": (
+        '<rect x="2" y="5" width="20" height="14" rx="2"></rect>'
+        '<path d="M2 10h20"></path>'
+        '<path d="M6 15h4"></path>'
+    ),
+    "category": (
+        '<rect x="3" y="3" width="7" height="7" rx="1"></rect>'
+        '<rect x="14" y="3" width="7" height="7" rx="1"></rect>'
+        '<rect x="3" y="14" width="7" height="7" rx="1"></rect>'
+        '<rect x="14" y="14" width="7" height="7" rx="1"></rect>'
+    ),
+    "layers": (
+        '<path d="m12 2 9 5-9 5-9-5 9-5Z"></path>'
+        '<path d="m3 12 9 5 9-5"></path>'
+        '<path d="m3 17 9 5 9-5"></path>'
+    ),
+    "description": (
+        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>'
+        '<path d="M14 2v6h6"></path>'
+        '<path d="M16 13H8"></path>'
+        '<path d="M16 17H8"></path>'
+        '<path d="M10 9H8"></path>'
+    ),
+    "database": (
+        '<ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>'
+        '<path d="M3 5v14a9 3 0 0 0 18 0V5"></path>'
+        '<path d="M3 12a9 3 0 0 0 18 0"></path>'
+    ),
+}
 
-    /* Dropdown menu */
-    [role="listbox"] {
-        background-color: #ffffff !important;
-        border: 1px solid #d1d5db !important;
-        border-radius: 8px !important;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12) !important;
-    }
-    [role="listbox"] [role="option"],
-    [role="listbox"] [role="option"] div {
-        background-color: transparent !important;
-        color: #111827 !important;
-    }
-    [role="listbox"] [role="option"][data-focused="true"] {
-        background-color: #f3f4f6 !important;
-    }
-    [role="listbox"] [role="option"][aria-selected="true"] {
-        background-color: #e6f4f1 !important;
-    }
 
-    /* Number input stepper buttons */
-    [data-testid="stNumberInput"] button {
-        background-color: #f3f4f6 !important;
-        color: #111827 !important;
-    }
+def icon_svg(name, size=20):
+    path = _ICON_PATHS.get(name, _ICON_PATHS["work"])
+    return (
+        f'<svg class="cl-svg" width="{size}" height="{size}" viewBox="0 0 24 24" '
+        'fill="none" stroke="currentColor" stroke-width="1.8" '
+        f'stroke-linecap="round" stroke-linejoin="round">{path}</svg>'
+    )
 
-    /* Metric result text: keep it readable on the light dashboard. */
-    [data-testid="stMetric"] {
-        background: #ffffff !important;
-        border: 1px solid #e5e7eb !important;
-        border-radius: 10px !important;
-        padding: 14px !important;
-    }
-    [data-testid="stMetricLabel"],
-    [data-testid="stMetricLabel"] *,
-    [data-testid="stMetricValue"],
-    [data-testid="stMetricValue"] * {
-        color: #111827 !important;
-        opacity: 1 !important;
-        -webkit-text-fill-color: #111827 !important;
-    }
-    [data-testid="stMetricValue"],
-    [data-testid="stMetricValue"] * {
-        font-weight: 700 !important;
-    }
-    .stButton>button {
-        background-color: #00796b !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 6px !important;
-        padding: 8px 16px !important;
-        font-weight: 600 !important;
-        width: 100%;
-    }
-    .stButton>button:hover {
-        background-color: #004d40 !important;
-    }
-    
-    /* Table Styling */
-    [data-testid="stDataFrame"] th {
-        background-color: #f3f4f6 !important;
-        color: #111827 !important;
-        font-weight: 600 !important;
-    }
 
-    /* Tabs (Streamlit 1.67 data-testid="stTab"): dark black text on light background */
-    [data-testid="stTab"],
-    [data-testid="stTab"] *,
-    [data-testid="stTabs"] [role="tab"],
-    [data-testid="stTabs"] [role="tab"] *,
-    [data-testid="stTabs"] button,
-    [data-testid="stTabs"] button *,
-    button[data-baseweb="tab"],
-    button[data-baseweb="tab"] * {
-        color: #000000 !important;
-        -webkit-text-fill-color: #000000 !important;
-        opacity: 1 !important;
-        font-weight: 600 !important;
-        font-size: 15px !important;
-    }
-    [data-testid="stTab"][aria-selected="true"],
-    [data-testid="stTab"][aria-selected="true"] *,
-    [data-testid="stTabs"] [role="tab"][aria-selected="true"],
-    [data-testid="stTabs"] [role="tab"][aria-selected="true"] *,
-    button[data-baseweb="tab"][aria-selected="true"],
-    button[data-baseweb="tab"][aria-selected="true"] * {
-        color: #00796b !important;
-        -webkit-text-fill-color: #00796b !important;
-        font-weight: 700 !important;
-    }
+def _select_menu(value):
+    st.session_state.menu = value
 
-    /* Selectbox & Multiselect selected text and tags */
-    div[data-baseweb="select"] div,
-    div[data-baseweb="select"] span {
-        color: #111827 !important;
-        -webkit-text-fill-color: #111827 !important;
-    }
-    span[data-baseweb="tag"] {
-        background-color: #00796b !important;
-    }
-    span[data-baseweb="tag"] span {
-        color: #ffffff !important;
-        -webkit-text-fill-color: #ffffff !important;
-    }
 
-    /* File Uploader Dropzone (dark box): keep all inner text, button & icon bright white */
-    [data-testid="stFileUploaderDropzone"],
-    [data-testid="stFileUploaderDropzone"] *,
-    [data-testid="stFileUploaderDropzoneInstructions"],
-    [data-testid="stFileUploaderDropzoneInstructions"] *,
-    [data-testid="stFileUploaderDropzone"] button,
-    [data-testid="stFileUploaderDropzone"] small,
-    [data-testid="stFileUploaderDropzone"] span {
-        color: #ffffff !important;
-        -webkit-text-fill-color: #ffffff !important;
-        opacity: 1 !important;
-    }
-    [data-testid="stFileUploaderDropzone"] svg {
-        fill: #ffffff !important;
-        color: #ffffff !important;
-    }
-    [data-testid="stFileUploaderDropzone"] button {
-        border: 1px solid #9ca3af !important;
-    }
-    /* Uploaded file name item shown below the dropzone in main area */
-    [data-testid="stFileUploaderFile"],
-    [data-testid="stFileUploaderFile"] * {
-        color: #111827 !important;
-        -webkit-text-fill-color: #111827 !important;
-    }
-        /* Decision Tree result text contrast */
-    .decision-tree-result-text,
-    .decision-tree-result-text p {
-        color: #111827 !important;
-        -webkit-text-fill-color: #111827 !important;
-        opacity: 1 !important;
-    }
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-</style>
-""", unsafe_allow_html=True)
+def brand_html():
+    radar = (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="9"></circle>'
+        '<circle cx="12" cy="12" r="4"></circle>'
+        '<path d="M12 12l6-6"></path></svg>'
+    )
+    return (
+        '<div class="cl-brand">'
+        f'<div class="cl-brand-mark">{radar}</div>'
+        '<div><div class="cl-brand-title">CareerLens</div>'
+        '<div class="cl-brand-sub">Job Market Intelligence</div></div>'
+        "</div>"
+    )
+
+
+def render_topbar(menu):
+    db_ready = os.path.exists(os.path.join("data", "live_jobs.db"))
+    sync_class = "cl-sync" if db_ready else "cl-sync off"
+    sync_text = "SQLite Synced" if db_ready else "SQLite Ready"
+    st.markdown(
+        '<div class="cl-topbar">'
+        '<div class="cl-crumbs"><span>CareerLens</span>'
+        '<span class="sep">›</span>'
+        f"<strong>{html.escape(menu)}</strong></div>"
+        '<div class="cl-top-actions">'
+        f'<span class="{sync_class}"><span class="dot"></span>{sync_text}</span>'
+        '<span class="cl-deploy">Deploy</span>'
+        "</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_page_header(menu):
+    title, subtitle = PAGE_META.get(menu, (menu, ""))
+    st.markdown(
+        '<div class="cl-page-head">'
+        f"<h1>{html.escape(title)}</h1>"
+        f"<p>{html.escape(subtitle)}</p>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def kpi_card(label, value, sub="", icon="insights", tone="emerald"):
+    return (
+        '<div class="cl-kpi">'
+        "<div>"
+        f'<p class="cl-kpi-label">{html.escape(str(label))}</p>'
+        f'<p class="cl-kpi-value">{html.escape(str(value))}</p>'
+        f'<p class="cl-kpi-sub">{html.escape(str(sub))}</p>'
+        "</div>"
+        f'<div class="cl-kpi-icon {tone}">{icon_svg(icon)}</div>'
+        "</div>"
+    )
+
+
+def summary_card(label, value, tone="slate"):
+    return (
+        f'<div class="cl-summary {tone}">'
+        f'<div class="label">{html.escape(str(label))}</div>'
+        f'<div class="value">{html.escape(str(value))}</div>'
+        "</div>"
+    )
+
+
+def style_axes(ax, grid_axis="y"):
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.spines["left"].set_color(GRID)
+    ax.spines["bottom"].set_color(GRID)
+    if grid_axis:
+        ax.grid(axis=grid_axis, color=GRID, linewidth=0.8, alpha=0.85)
+        ax.set_axisbelow(True)
+    ax.tick_params(colors=SLATE, labelsize=9)
+    return ax
+
+
+def load_dataset_into_state(uploaded=None):
+    """Load the uploaded CSV or the local dataset into session state."""
+    try:
+        if uploaded is not None:
+            frame = prepare_dataset(pd.read_csv(uploaded, low_memory=True))
+        else:
+            frame = load_and_inspect_data()
+        if isinstance(frame, str):
+            st.error(frame)
+            return False
+        st.session_state.data = clean_data(frame, inplace=True)
+        st.session_state.pop("skill_demand_cache", None)
+        st.session_state.pop("resume_match_cache", None)
+        return True
+    except (ValueError, pd.errors.ParserError, UnicodeDecodeError, FileNotFoundError) as exc:
+        st.error(f"Could not load this CSV: {exc}")
+        return False
+
 
 # --- SESSION STATE ---
 if 'data' not in st.session_state:
     st.session_state.data = None
+if "menu" not in st.session_state:
+    st.session_state.menu = "Market Overview"
 
 # Sidebar
 with st.sidebar:
+    st.markdown(brand_html(), unsafe_allow_html=True)
+
+    for section, items in NAV_GROUPS:
+        st.markdown(
+            f'<div class="cl-nav-section">{html.escape(section)}</div>',
+            unsafe_allow_html=True,
+        )
+        for label, value, icon in items:
+            st.button(
+                label,
+                key=f"nav_{value}",
+                icon=icon,
+                use_container_width=True,
+                type="primary" if st.session_state.menu == value else "secondary",
+                on_click=_select_menu,
+                args=(value,),
+            )
+
+    st.markdown("---")
     st.markdown(
-        '<div class="sidebar-brand-box">'
-        '<div class="sidebar-brand-title">CareerLens</div>'
-        '<div class="sidebar-brand-subtitle">Job Market Intelligence</div>'
-        '</div>',
+        '<div class="cl-source-label">Dataset Source</div>',
         unsafe_allow_html=True,
     )
-    
-    # Naya "Live Job Feed" option add kiya gaya hai
-    menu = st.radio("Navigation", 
-        ["Market Overview", "Salary & Outliers", "KNN Recommendations", "K-Means Clustering", "Decision Tree", "Experience Classifier (SVM)", "Career Path Finder", "Live Job Feed", "Career Tools", "Application Tracker"],
-        label_visibility="collapsed")
-    
-    st.markdown("---")
-    uploaded_dataset = st.file_uploader("Choose a local CSV dataset", type=["csv"])
+    uploaded_dataset = st.file_uploader(
+        "Dataset source CSV",
+        type=["csv"],
+        label_visibility="collapsed",
+        key="dataset_upload",
+    )
     load_label = "Load selected CSV" if uploaded_dataset else "Load default dataset"
-    if st.button(load_label):
-        with st.spinner("Loading..."):
-            try:
-                df = (prepare_dataset(pd.read_csv(uploaded_dataset, low_memory=True)) if uploaded_dataset
-                      else load_and_inspect_data("data/job_postings.csv"))
-                if isinstance(df, str):
-                    st.error(df)
-                else:
-                    st.session_state.data = clean_data(df, inplace=True)
-                    st.session_state.pop("skill_demand_cache", None)
-                    st.session_state.pop("resume_match_cache", None)
-                    st.success(f"Loaded {len(st.session_state.data):,} records.")
-            except (ValueError, pd.errors.ParserError, UnicodeDecodeError) as exc:
-                st.error(f"Could not load this CSV: {exc}")
+    if st.button(
+        load_label,
+        key="load_dataset",
+        icon=":material/database:",
+        type="primary",
+        use_container_width=True,
+    ):
+        with st.spinner("Loading dataset..."):
+            if load_dataset_into_state(uploaded_dataset):
+                st.success(f"Loaded {len(st.session_state.data):,} records.")
+    st.markdown(
+        '<div class="cl-side-hint">Default: dataset/postings.csv</div>',
+        unsafe_allow_html=True,
+    )
+    if st.session_state.data is not None:
+        st.markdown(
+            f'<div class="cl-side-status"><span class="dot"></span>'
+            f'{len(st.session_state.data):,} rows loaded</div>',
+            unsafe_allow_html=True,
+        )
 
-st.title(menu)
+menu = st.session_state.menu
+
+render_topbar(menu)
+render_page_header(menu)
+
+
+def render_empty_state():
+    st.markdown(
+        '<div class="cl-empty">'
+        '<div class="icon">' + icon_svg("database", 26) + "</div>"
+        "<h3>Load a dataset to begin</h3>"
+        "<p>Use <strong>Load default dataset</strong> for the local Kaggle corpus, "
+        "or upload a compatible CSV from the sidebar.</p>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    if st.button("Load default dataset", icon=":material/database:", type="primary"):
+        with st.spinner("Loading dataset..."):
+            if load_dataset_into_state():
+                st.rerun()
+
 
 if st.session_state.data is None and menu not in {"Live Job Feed", "Career Tools", "Application Tracker", "Experience Classifier (SVM)"}:
-    st.info("👈 Please click 'Load Dataset' in the sidebar to start.")
+    render_empty_state()
 else:
     # Agar Live Job Feed select nahi hai tabhi data load karein
     if menu not in {"Live Job Feed", "Career Tools", "Application Tracker", "Experience Classifier (SVM)"}:
@@ -431,8 +431,6 @@ else:
     # 1. MARKET OVERVIEW
     # ==========================================
     if menu == "Market Overview":
-        st.markdown("<p style='color: #6b7280; font-size: 16px; margin-top: -10px;'>Dataset summary, top skills and job titles</p><br>", unsafe_allow_html=True)
-        
         # Cache lightweight summary in session_state instead of hashing a 450MB Series.
         cache_key = (id(df), len(df))
         cached_skills = st.session_state.get("skill_demand_cache")
@@ -443,44 +441,53 @@ else:
                 skills, demands, top_skill = calculate_skill_demand(df['description'])
             st.session_state.skill_demand_cache = (cache_key, (skills, demands, top_skill))
         col1, col2, col3, col4 = st.columns(4)
-        with col1: st.markdown(f'<div class="custom-card"><h4>Jobs analysed</h4><h2>{df.shape[0]:,}</h2></div>', unsafe_allow_html=True)
+        with col1:
+            st.markdown(
+                kpi_card("Jobs analysed", f"{df.shape[0]:,}", "Historical corpus", "work", "emerald"),
+                unsafe_allow_html=True,
+            )
         with col2:
             st.markdown(
-                f'<div class="custom-card"><h4>Top tracked skill</h4>'
-                f'<h2>{top_skill}</h2></div>',
-                unsafe_allow_html=True
+                kpi_card("Top tracked skill", top_skill, "Across job descriptions", "trending_up", "teal"),
+                unsafe_allow_html=True,
             )
-        with col3: st.markdown(f'<div class="custom-card"><h4>Median salary</h4><h2>${df["salary"].median():,.0f}</h2></div>', unsafe_allow_html=True)
-        with col4: st.markdown(f'<div class="custom-card"><h4>Job categories</h4><h2>{df["job_title"].nunique()}</h2></div>', unsafe_allow_html=True)
-            
-        st.markdown("---")
-        
+        with col3:
+            st.markdown(
+                kpi_card("Median salary", f"${df['salary'].median():,.0f}", "Annual USD", "payments", "amber"),
+                unsafe_allow_html=True,
+            )
+        with col4:
+            st.markdown(
+                kpi_card("Job categories", f"{df['job_title'].nunique():,}", "Unique job titles", "category", "slate"),
+                unsafe_allow_html=True,
+            )
+
         col_chart1, col_chart2 = st.columns([1.5, 1])
         with col_chart1:
-            st.markdown('<div class="chart-box"><h4>Skill demand (% of postings)</h4>', unsafe_allow_html=True)
-            fig1, ax1 = plt.subplots(figsize=(8, 4))
-            fig1.patch.set_facecolor('white')
-            ax1.barh(skills[::-1], demands[::-1], color='#00796b', height=0.6)
-            ax1.spines['top'].set_visible(False); ax1.spines['right'].set_visible(False); ax1.spines['left'].set_visible(False); ax1.spines['bottom'].set_visible(False)
-            for i, v in enumerate(demands[::-1]): ax1.text(v + 2, i, f"{v}%", va='center', color='#374151', fontsize=10)
-            ax1.set_xticks([]); ax1.tick_params(axis='y', colors='#374151', labelsize=11)
-            st.pyplot(fig1)
-            plt.close(fig1)
-            st.markdown('</div>', unsafe_allow_html=True)
-            
+            with st.container(border=True, key="card_skill"):
+                st.markdown('<div class="cl-section-title">Skill demand (% of postings)</div>', unsafe_allow_html=True)
+                fig1, ax1 = plt.subplots(figsize=(8, 3.8))
+                fig1.patch.set_facecolor('white')
+                ax1.barh(skills[::-1], demands[::-1], color=EMERALD, height=0.58)
+                for i, v in enumerate(demands[::-1]):
+                    ax1.text(v + 1.5, i, f"{v}%", va='center', color=SLATE, fontsize=10)
+                ax1.set_xticks([])
+                style_axes(ax1, grid_axis="x")
+                ax1.spines['left'].set_visible(False)
+                st.pyplot(fig1, use_container_width=True)
+                plt.close(fig1)
+
         with col_chart2:
-            st.markdown('<div class="chart-box"><h4>Top job titles</h4>', unsafe_allow_html=True)
-            top_titles = df['job_title'].value_counts().head(5).reset_index()
-            top_titles.columns = ['Title', 'Postings']
-            st.dataframe(top_titles, hide_index=True, use_container_width=True)
-            st.markdown('</div>', unsafe_allow_html=True)
+            with st.container(border=True, key="card_titles"):
+                st.markdown('<div class="cl-section-title">Top job titles</div>', unsafe_allow_html=True)
+                top_titles = df['job_title'].value_counts().head(5).reset_index()
+                top_titles.columns = ['Title', 'Postings']
+                st.dataframe(top_titles, hide_index=True, use_container_width=True)
 
     # ==========================================
     # 2. SALARY & OUTLIERS
     # ==========================================
     elif menu == "Salary & Outliers":
-        st.markdown("<p style='color: #6b7280; font-size: 16px; margin-top: -10px;'>Z-score and IQR outlier detection side by side</p><br>", unsafe_allow_html=True)
-        
         col_input1, col_input2, col_input3, col_input4 = st.columns(4)
         with col_input1: st.text_input("Salary field", "salary", disabled=True)
         with col_input2: st.text_input("Method", "Z-score + IQR", disabled=True)
@@ -525,32 +532,31 @@ else:
                 ax.hist(
                     display_salaries,
                     bins=50,
-                    color="#00796b",
-                    alpha=0.75,
+                    color=EMERALD,
+                    alpha=0.82,
                     edgecolor="white"
                 )
                 ax.set_xlim(0, display_limit)
 
                 ax.axvline(
                     stats_iqr["Lower Fence"],
-                    color="#d97706",
+                    color=AMBER,
                     linestyle="--",
                     label="IQR Lower Fence"
                 )
                 ax.axvline(
                     stats_iqr["Upper Fence"],
-                    color="#be123c",
+                    color=ROSE,
                     linestyle="--",
                     label="IQR Upper Fence"
                 )
 
                 ax.set_xlabel("Annual Salary (USD)")
                 ax.set_ylabel("Number of Job Postings")
-                ax.legend()
-                ax.spines["top"].set_visible(False)
-                ax.spines["right"].set_visible(False)
+                style_axes(ax, grid_axis="y")
+                ax.legend(frameon=False, fontsize=9)
 
-                st.pyplot(fig)
+                st.pyplot(fig, use_container_width=True)
                 plt.close(fig)
 
 
@@ -559,8 +565,6 @@ else:
     # 3. KNN RECOMMENDATIONS
     # ==========================================
     elif menu == "KNN Recommendations":
-        st.caption("Find job postings with salaries closest to your target.")
-
         col1, col2 = st.columns(2)
 
         with col1:
@@ -632,8 +636,6 @@ else:
     # 4. K-MEANS CLUSTERING
     # ==========================================
     elif menu == "K-Means Clustering":
-        st.markdown("<p style='color: #6b7280; font-size: 16px; margin-top: -10px;'>Group postings by selected numeric features</p><br>", unsafe_allow_html=True)
-        
         st.caption(
             "One-dimensional K-Means: groups jobs by annual salary. "
             "Job index is used only for visualization."
@@ -687,7 +689,7 @@ else:
                 st.subheader("Cluster plot")
                 fig, ax = plt.subplots(figsize=(8, 5))
                 fig.patch.set_facecolor('white')
-                colors = ['#00796b', '#d97706', '#4f46e5', '#be123c', '#10b981']
+                colors = [EMERALD, AMBER, '#6366F1', ROSE, '#14B8A6']
                 
                 for i in range(k_clusters):
                     cluster_data = clustered_df[clustered_df['cluster'] == i]
@@ -716,10 +718,11 @@ else:
                     )
                 
                 ax.spines['top'].set_visible(False); ax.spines['right'].set_visible(False)
-                ax.set_xlabel("Job Index", color='#374151')
-                ax.set_ylabel("Annual Salary (USD)", color='#374151')
-                ax.legend()
-                st.pyplot(fig)
+                ax.set_xlabel("Job Index", color=SLATE)
+                ax.set_ylabel("Annual Salary (USD)", color=SLATE)
+                style_axes(ax, grid_axis="y")
+                ax.legend(frameon=False, fontsize=9)
+                st.pyplot(fig, use_container_width=True)
                 plt.close(fig)
                 
             with col_chart2:
@@ -734,8 +737,11 @@ else:
     # 5. DECISION TREE
     # ==========================================
     elif menu == "Experience Classifier (SVM)":
-        st.header("Experience-level classification")
-        st.caption("Selected V6 model: TF-IDF, experience cues and company/title patterns. Salary is not required.")
+        st.markdown(
+            '<div class="cl-section-title">Classify a job posting</div>'
+            '<div class="cl-section-sub">Paste the title, company, and description for the most reliable result.</div>',
+            unsafe_allow_html=True,
+        )
         with st.form("svm_experience_form"):
             title = st.text_input("Job title", value="Software Engineer")
             company = st.text_input("Company (optional)")
@@ -755,8 +761,6 @@ else:
         st.info("V6 held-out retest accuracy: 83.11% (18,972 records). Validation accuracy: 83.54%. The test partition was evaluated in earlier experiments. The original Decision Tree remains available for comparison.")
 
     elif menu == "Decision Tree":
-        st.caption("Predict job seniority using salary and job-title features")
-
         col1, col2 = st.columns(2)
 
         with col1:
@@ -870,8 +874,6 @@ else:
     # 6. CAREER PATH FINDER
     # ==========================================
     elif menu == "Career Path Finder":
-        st.markdown("<p style='color: #6b7280; font-size: 16px; margin-top: -10px;'>Compare BFS, DFS and A* on the same start and goal</p><br>", unsafe_allow_html=True)
-        
         col1, col2, col3, col4 = st.columns(4)
         all_nodes = list(CAREER_GRAPH.keys())
         with col1: start_node = st.selectbox("Current skills", all_nodes, index=0)
@@ -880,82 +882,79 @@ else:
         with col4: st.text_input("Cost unit", "Learning hours", disabled=True)
         
         if st.button("Find Path"):
-            st.markdown('<div class="chart-box"><h4>Career graph (highlighted: A* route)</h4>', unsafe_allow_html=True)
+            with st.container(border=True, key="card_career"):
+                st.markdown('<div class="cl-section-title">Career graph (highlighted: A* route)</div>', unsafe_allow_html=True)
             
-            G = nx.DiGraph()
-            for node, edges in CAREER_GRAPH.items():
-                for neighbor, weight in edges.items():
-                    G.add_edge(node, neighbor, weight=weight)
+                G = nx.DiGraph()
+                for node, edges in CAREER_GRAPH.items():
+                    for neighbor, weight in edges.items():
+                        G.add_edge(node, neighbor, weight=weight)
                     
-            fig, ax = plt.subplots(figsize=(10, 4))
-            fig.patch.set_facecolor('white')
+                fig, ax = plt.subplots(figsize=(10, 4))
+                fig.patch.set_facecolor('white')
             
-            pos = nx.spring_layout(G, k=1.5, seed=42)
+                pos = nx.spring_layout(G, k=1.5, seed=42)
             
-            nx.draw_networkx_nodes(G, pos, node_size=3500, node_color='#00796b', ax=ax)
-            node_labels = {
-                "Machine Learning": "Machine\nLearning",
-                "Data Scientist": "Data\nScientist",
-                "Visualization": "Visualization",
-            }
+                nx.draw_networkx_nodes(G, pos, node_size=3200, node_color=DEEP_GREEN, ax=ax)
+                node_labels = {
+                    "Machine Learning": "Machine\nLearning",
+                    "Data Scientist": "Data\nScientist",
+                    "Visualization": "Visualization",
+                }
 
-            labels = {node: node_labels.get(node, node) for node in G.nodes()}
+                labels = {node: node_labels.get(node, node) for node in G.nodes()}
 
-            nx.draw_networkx_labels(
-                G, pos,
-                labels=labels,
-                font_color='white',
-                font_size=8,
-                font_weight='bold',
-                ax=ax
-            )
-            a_path, a_cost = a_star(CAREER_GRAPH, start_node, goal_node)
+                nx.draw_networkx_labels(
+                    G, pos,
+                    labels=labels,
+                    font_color='white',
+                    font_size=8,
+                    font_weight='bold',
+                    ax=ax
+                )
+                a_path, a_cost = a_star(CAREER_GRAPH, start_node, goal_node)
 
-            highlighted_edges = set(zip(a_path, a_path[1:])) if a_path else set()
+                highlighted_edges = set(zip(a_path, a_path[1:])) if a_path else set()
 
-            edge_colors = [
-                '#ef4444' if edge in highlighted_edges else '#9ca3af'
-                for edge in G.edges()
-            ]
+                edge_colors = [
+                    EMERALD if edge in highlighted_edges else '#CBD5E1'
+                    for edge in G.edges()
+                ]
 
-            edge_widths = [
-                4 if edge in highlighted_edges else 2
-                for edge in G.edges()
-            ]
+                edge_widths = [
+                    3.5 if edge in highlighted_edges else 1.5
+                    for edge in G.edges()
+                ]
 
-            nx.draw_networkx_edges(
-                G, pos,
-                arrowstyle='->',
-                arrowsize=20,
-                edge_color=edge_colors,
-                width=edge_widths,
-                ax=ax
-            )
+                nx.draw_networkx_edges(
+                    G, pos,
+                    arrowstyle='->',
+                    arrowsize=20,
+                    edge_color=edge_colors,
+                    width=edge_widths,
+                    ax=ax
+                )
             
-            ax.axis('off')
-            st.pyplot(fig)
-            plt.close(fig)
-            st.markdown('</div>', unsafe_allow_html=True)
+                ax.axis('off')
+                st.pyplot(fig, use_container_width=True)
+                plt.close(fig)
             
-            st.markdown('<div class="chart-box"><h4>Algorithm comparison</h4>', unsafe_allow_html=True)
-            bfs_path, bfs_cost = bfs(CAREER_GRAPH, start_node, goal_node)
-            dfs_path, dfs_cost = dfs(CAREER_GRAPH, start_node, goal_node)
-            a_path, a_cost = a_star(CAREER_GRAPH, start_node, goal_node)
+                st.markdown('<div class="cl-section-title">Algorithm comparison</div>', unsafe_allow_html=True)
+                bfs_path, bfs_cost = bfs(CAREER_GRAPH, start_node, goal_node)
+                dfs_path, dfs_cost = dfs(CAREER_GRAPH, start_node, goal_node)
+                a_path, a_cost = a_star(CAREER_GRAPH, start_node, goal_node)
             
-            algo_df = pd.DataFrame({
-                "Algorithm": ["BFS", "DFS", "A*"],
-                "Path": [" → ".join(bfs_path) if bfs_path else "None", " → ".join(dfs_path) if dfs_path else "None", " → ".join(a_path) if a_path else "None"],
-                "Edges": [len(bfs_path)-1 if bfs_path else 0, len(dfs_path)-1 if dfs_path else 0, len(a_path)-1 if a_path else 0],
-                "Cost": [f"{calculate_path_cost(CAREER_GRAPH, path)*40} h" if path else "N/A" for path in (bfs_path, dfs_path, a_path)]
-            })
-            st.dataframe(algo_df, hide_index=True, use_container_width=True)
-            st.markdown('</div>', unsafe_allow_html=True)
-
+                algo_df = pd.DataFrame({
+                    "Algorithm": ["BFS", "DFS", "A*"],
+                    "Path": [" → ".join(bfs_path) if bfs_path else "None", " → ".join(dfs_path) if dfs_path else "None", " → ".join(a_path) if a_path else "None"],
+                    "Edges": [len(bfs_path)-1 if bfs_path else 0, len(dfs_path)-1 if dfs_path else 0, len(a_path)-1 if a_path else 0],
+                    "Cost": [f"{calculate_path_cost(CAREER_GRAPH, path)*40} h" if path else "N/A" for path in (bfs_path, dfs_path, a_path)]
+                })
+                st.dataframe(algo_df, hide_index=True, use_container_width=True)
     # ==========================================
     # 7. LIVE JOB FEED
     # ==========================================
     elif menu == "Live Job Feed":
-        st.header("Live Job Market Feed")
         st.caption("Live postings from Arbeitnow. No API key is required; saved jobs remain available offline.")
         status = get_live_jobs_status()
         if st.button("Refresh Live Jobs", type="primary"):
@@ -1109,12 +1108,19 @@ else:
                     st.success("Application saved. Manage its status in Application Tracker.")
 
     elif menu == "Application Tracker":
-        st.header("Job Application Tracker")
         applications = load_applications()
         if applications.empty:
             st.info("Save a live job from Live Job Feed to start tracking applications.")
         else:
             counts = applications["status"].value_counts()
+            status_order = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
+            status_tones = {"Saved": "slate", "Applied": "teal", "Interview": "teal", "Offer": "green", "Rejected": "rose"}
+            status_cols = st.columns(5)
+            for col, status in zip(status_cols, status_order):
+                col.markdown(
+                    summary_card(status, f"{int(counts.get(status, 0)):,}", status_tones[status]),
+                    unsafe_allow_html=True,
+                )
             st.bar_chart(counts)
             st.dataframe(applications[["job_title", "company", "status", "applied_at", "url", "notes"]], hide_index=True, use_container_width=True)
             selected_id = st.selectbox("Application to update", applications["application_id"])
@@ -1124,20 +1130,39 @@ else:
                 st.rerun()
 
     elif menu == "Career Tools":
-        st.caption(
-            "Low-memory career intelligence: reuses stored SQLite live jobs and any loaded historical dataset "
-            "without making extra API requests or duplicating large DataFrames."
-        )
         live_jobs = load_live_jobs(columns=CAREER_TOOLS_LIVE_COLUMNS)
         historical = st.session_state.get("data")
 
         c1, c2, c3 = st.columns(3)
-        c1.metric("Stored Live Jobs", f"{len(live_jobs):,}")
-        c2.metric("Loaded Historical Jobs", f"{len(historical):,}" if historical is not None else "Not loaded")
-        c3.metric(
-            "Active Resume",
-            st.session_state.get("resume_name", "None uploaded"),
-        )
+        resume_name = st.session_state.get("resume_name", "None uploaded")
+        has_resume = bool(st.session_state.get("resume_text"))
+        with c1:
+            st.markdown(
+                kpi_card("Stored Live Jobs", f"{len(live_jobs):,}", "Arbeitnow SQLite feed", "briefcase", "emerald"),
+                unsafe_allow_html=True,
+            )
+        with c2:
+            st.markdown(
+                kpi_card(
+                    "Loaded Historical Jobs",
+                    f"{len(historical):,}" if historical is not None else "Not loaded",
+                    "CSV baseline",
+                    "layers",
+                    "teal",
+                ),
+                unsafe_allow_html=True,
+            )
+        with c3:
+            st.markdown(
+                kpi_card(
+                    "Active Resume",
+                    resume_name,
+                    "Parsed in memory" if has_resume else "Upload in Resume Analyzer",
+                    "description",
+                    "slate",
+                ),
+                unsafe_allow_html=True,
+            )
 
         tab_forecast, tab_resume, tab_match, tab_compare, tab_skill_trends, tab_freshness = st.tabs([
             "1. Job Demand Forecasting",
@@ -1197,7 +1222,7 @@ else:
                     y_actual,
                     marker="o",
                     linewidth=2.2,
-                    color="#00796b",
+                    color=EMERALD,
                     label="Actual Demand (Observed)",
                 )
 
@@ -1210,7 +1235,7 @@ else:
                         marker="s",
                         linestyle="--",
                         linewidth=2.2,
-                        color="#d97706",
+                        color=AMBER,
                         label="Forecasted Demand (OLS Regression)",
                     )
 
@@ -1218,10 +1243,9 @@ else:
                 ax_fc.set_xticks(range(len(all_labels)))
                 ax_fc.set_xticklabels(all_labels, rotation=25, ha="right", fontsize=9)
                 ax_fc.set_ylabel("Job Postings")
-                ax_fc.spines["top"].set_visible(False)
-                ax_fc.spines["right"].set_visible(False)
-                ax_fc.legend()
-                st.pyplot(fig_fc)
+                style_axes(ax_fc, grid_axis="y")
+                ax_fc.legend(frameon=False, fontsize=9)
+                st.pyplot(fig_fc, use_container_width=True)
                 plt.close(fig_fc)
 
                 st.dataframe(
@@ -1512,10 +1536,22 @@ else:
                 st.info(trend_res["status_message"])
                 p_info = trend_res["period_info"]
                 tm1, tm2, tm3, tm4 = st.columns(4)
-                tm1.metric("Emerging Skills", len(trend_res["emerging_df"]))
-                tm2.metric("Stable Skills", len(trend_res["stable_df"]))
-                tm3.metric("Declining Skills", len(trend_res["declining_df"]))
-                tm4.metric("Dated Postings Analyzed", f"{p_info['total_analyzed_jobs']:,}")
+                tm1.markdown(
+                    summary_card("Emerging Skills", f"{len(trend_res['emerging_df'])} ↑", "green"),
+                    unsafe_allow_html=True,
+                )
+                tm2.markdown(
+                    summary_card("Stable Skills", f"{len(trend_res['stable_df'])}", "slate"),
+                    unsafe_allow_html=True,
+                )
+                tm3.markdown(
+                    summary_card("Declining Skills", f"{len(trend_res['declining_df'])} ↓", "rose"),
+                    unsafe_allow_html=True,
+                )
+                tm4.markdown(
+                    summary_card("Dated Postings Analyzed", f"{p_info['total_analyzed_jobs']:,}", "slate"),
+                    unsafe_allow_html=True,
+                )
 
                 ch_col1, ch_col2 = st.columns(2)
                 with ch_col1:
@@ -1529,13 +1565,12 @@ else:
                         ax_em.barh(
                             em_df["Skill"][::-1],
                             em_df["Share Change (pp)"][::-1],
-                            color="#00796b",
+                            color=EMERALD,
                             height=0.6,
                         )
                         ax_em.set_xlabel("Demand Share Change (+ percentage points)")
-                        ax_em.spines["top"].set_visible(False)
-                        ax_em.spines["right"].set_visible(False)
-                        st.pyplot(fig_em)
+                        style_axes(ax_em, grid_axis="x")
+                        st.pyplot(fig_em, use_container_width=True)
                         plt.close(fig_em)
 
                 with ch_col2:
@@ -1549,13 +1584,12 @@ else:
                         ax_dec.barh(
                             dec_df["Skill"][::-1],
                             dec_df["Share Change (pp)"][::-1],
-                            color="#be123c",
+                            color=ROSE,
                             height=0.6,
                         )
                         ax_dec.set_xlabel("Demand Share Change (- percentage points)")
-                        ax_dec.spines["top"].set_visible(False)
-                        ax_dec.spines["right"].set_visible(False)
-                        st.pyplot(fig_dec)
+                        style_axes(ax_dec, grid_axis="x")
+                        st.pyplot(fig_dec, use_container_width=True)
                         plt.close(fig_dec)
 
                 timeline_df = trend_res["timeline_df"]
