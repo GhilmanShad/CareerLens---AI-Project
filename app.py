@@ -16,6 +16,7 @@ from modules.kmeans import run_kmeans
 from modules.decision_tree import build_tree, predict
 from modules.decision_tree_features import extract_features
 from modules.experience_classifier import load_model, predict_level
+from modules.model_evaluation import render_model_evaluation
 
 
 from modules.graph_search import bfs, dfs, a_star, CAREER_GRAPH, calculate_path_cost
@@ -147,6 +148,10 @@ PAGE_META = {
         "Experience Classifier",
         "Selected V6 linear SVM using TF-IDF, experience cues, and company patterns.",
     ),
+    "Model Evaluation": (
+        "Model Evaluation",
+        "Saved V6 validation and held-out retest results.",
+    ),
     "Career Path Finder": (
         "Career Path Finder",
         "Compare BFS, DFS, and A* on the same start and goal.",
@@ -176,6 +181,7 @@ NAV_GROUPS = [
         ("K-Means Clustering", "K-Means Clustering", ":material/scatter_plot:"),
         ("Decision Tree", "Decision Tree", ":material/account_tree:"),
         ("Experience Classifier", "Experience Classifier (SVM)", ":material/memory:"),
+        ("Model Evaluation", "Model Evaluation", ":material/assessment:"),
     ]),
     ("Workspace", [
         ("Career Path Finder", "Career Path Finder", ":material/explore:"),
@@ -420,11 +426,11 @@ def render_empty_state():
                 st.rerun()
 
 
-if st.session_state.data is None and menu not in {"Live Job Feed", "Career Tools", "Application Tracker", "Experience Classifier (SVM)"}:
+if st.session_state.data is None and menu not in {"Live Job Feed", "Career Tools", "Application Tracker", "Experience Classifier (SVM)", "Model Evaluation"}:
     render_empty_state()
 else:
     # Agar Live Job Feed select nahi hai tabhi data load karein
-    if menu not in {"Live Job Feed", "Career Tools", "Application Tracker", "Experience Classifier (SVM)"}:
+    if menu not in {"Live Job Feed", "Career Tools", "Application Tracker", "Experience Classifier (SVM)", "Model Evaluation"}:
         df = st.session_state.data
 
     # ==========================================
@@ -759,6 +765,9 @@ else:
                 except Exception as exc:
                     st.error(f"Unable to load or run the experience classifier: {exc}")
         st.info("V6 held-out retest accuracy: 83.11% (18,972 records). Validation accuracy: 83.54%. The test partition was evaluated in earlier experiments. The original Decision Tree remains available for comparison.")
+
+    elif menu == "Model Evaluation":
+        render_model_evaluation()
 
     elif menu == "Decision Tree":
         col1, col2 = st.columns(2)
